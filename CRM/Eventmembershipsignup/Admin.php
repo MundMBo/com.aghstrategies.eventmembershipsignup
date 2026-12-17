@@ -249,17 +249,24 @@ HERESQL;
       'placeholder' => '- ' . ts('Select Membership Type', array('domain' => 'com.aghstrategies.eventmembershipsignup')) . ' -',
       'select' => array('minimumInputLength' => 0),
     ));
+    // Include previously selected events even if they have already started.
+    // Only add the OR group when there are actual event IDs to filter by.
+    $event_params = array('start_date' => array('>=' => 'NOW'));
+    $event_ids = array_values(array_filter(array_map('intval', $defaults['eventselect'] ?? array()), static function ($event_id) {
+      return $event_id > 0;
+    }));
+    if (!empty($event_ids)) {
+      $event_params['id'] = array('IN' => $event_ids);
+      $event_params['options'] = array('or' => array(array('id', 'start_date')));
+    }
+
     $form->addEntityRef('eventselect', ts('Select Event', array('domain' => 'com.aghstrategies.eventmembershipsignup')), array(
       'entity' => 'event',
       'multiple' => TRUE,
       'placeholder' => '- ' . ts('Select Event', array('domain' => 'com.aghstrategies.eventmembershipsignup')) . ' -',
       'select' => array('minimumInputLength' => 0),
       'api' => array(
-        'params' => array(
-          'start_date' => array('>=' => 'NOW'),
-          'id' => $dao->entity_ref_id ?? NULL,
-          'options' => array('or' => array(array('id', 'start_date')))
-        )
+        'params' => $event_params
       ),
     ));
 
